@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ja"><head><title>学習の記録</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap"><link rel="stylesheet" href="site.css"></head><body>
+<header><h1>学習の記録</h1><div id="acct"></div></header>
+<main id="app"></main>
+<script type="module">
+import {F,db,start,say} from "./sync.js";
+const N=[["速さと加速度","速さ","進んだ距離","時間が出ない問題"],["落下","落下の速さ","落下の距離","落下の考え方"],["力の分解","横の成分","縦の成分","角度と成分"],["重力とばね","重力","ばねの力","つりあい"],["運動方程式","加速度","必要な力","2つの力"],["摩擦力","動摩擦力","静止中の摩擦力","動くかどうか"]];
+const app=document.getElementById("app"),el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
+let P={},G=[],off=[];
+const key=d=>d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
+function draw(){app.replaceChildren();const days={};G.forEach(g=>{const k=key(g);days[k]=(days[k]||0)+1});const now=new Date(),t=days[key(now)];
+app.append(el("p","big",t?"今日は "+t+" 回分終わりました":"今日はまだです"));
+app.append(el("h2","","この2週間"));const D=el("div","days");for(let i=13;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),n=days[key(d)];const c=el("div",n?"on":"");c.append(el("div","",(d.getMonth()+1)+"/"+d.getDate()),el("div","",n?n+"回":"−"));c.firstChild.style.cssText=c.lastChild.style.cssText="border:0;padding:0";D.append(c)}app.append(D);
+app.append(el("h2","","物理基礎"));const U=el("div","ls");N.forEach((n,i)=>{const s=P[i],r=el("div",s?.done?"ok":""),x=el("span","",(i+1)+"　"+n[0]);r.append(x,el("small","",s?.done?"終了":s?.u?"途中":"まだ"));U.append(r)});app.append(U);
+const m=N.flatMap((n,i)=>(P[i]?.miss||[]).map(q=>n[0]+"："+n[q+1])),d=el("details");d.append(el("summary","","復習が残っている問題（"+m.length+"）"),el("p","",m.length?m.join("、"):"ありません"));app.append(d)}
+start(u=>{off.forEach(f=>f());off=[];app.replaceChildren();if(!u)return;
+const bad=e=>{app.replaceChildren();say(e.code==="permission-denied"?"このアカウントでは見られません":"読み込めませんでした")};
+off=[F.onSnapshot(F.doc(db,"progress","butsuri"),s=>{P=s.data()?.lessons||{};draw()},bad),F.onSnapshot(F.query(F.collection(db,"log"),F.orderBy("at","desc"),F.limit(200)),s=>{G=s.docs.map(d=>d.data({serverTimestamps:"estimate"}).at.toDate());draw()},bad)]},"保護者のアカウントでログインしてください");
+</script></body></html>

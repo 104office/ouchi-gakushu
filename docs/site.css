@@ -1,0 +1,13 @@
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171f);--ink:light-dark(#1b1d2a,#f1f1f4);--top:light-dark(#ffd02e,#4a3a00);--soft:light-dark(#fff6d2,#262218);--rule:light-dark(#dddde3,#353845);--blue:light-dark(#1747d1,#9db6ff);--on:light-dark(#fff,#11131b)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+header{background:var(--top)}header,main{padding:24px max(5vw,16px)}header>*,main>*{max-width:720px;margin-inline:auto}main{padding-bottom:64px}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.2;font-weight:900;margin-block:0 8px}h2{font-size:22px;margin:32px 0 10px}p{margin-block:0 12px}
+button{font:inherit;font-weight:700;color:inherit;min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);padding:6px 16px;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#acct{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:15px}
+.ls{display:grid;gap:10px}.ls>*{display:flex;justify-content:space-between;gap:12px;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:14px 16px;color:inherit;text-decoration:none;font-weight:700;line-height:1.4}
+.ls small{display:block;font-size:14px;font-weight:500}.ls .ok{background:var(--soft)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:14px}.days div{border:1px solid var(--rule);border-radius:10px;padding:6px 2px;line-height:1.4}.days .on{background:var(--blue);color:var(--on);border-color:var(--blue);font-weight:700}
+.big{font-size:24px;font-weight:900}summary{cursor:pointer;min-height:44px;padding-top:8px;font-weight:700}
+#acct button:empty{display:none}

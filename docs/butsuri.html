@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>物理基礎ミニ講義</title>
+<meta name="robots" content="noindex"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171f);--ink:light-dark(#1b1d2a,#f1f1f4);--top:light-dark(#ffd02e,#4a3a00);--soft:light-dark(#fff6d2,#262218);--line:light-dark(#8b8d99,#7d8090);--rule:light-dark(#dddde3,#353845);--blue:light-dark(#1747d1,#9db6ff);--on:light-dark(#fff,#11131b);--red:light-dark(#d02a28,#ff8d84);--teal:light-dark(#00776b,#5fd6c6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.8 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip}
+header{background:var(--top)}header,main{padding:24px max(5vw,16px)}header>*,main>*{max-width:720px;margin-inline:auto}main{padding-bottom:64px}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.2;font-weight:900;margin-block:0 8px}h2{font-size:23px;line-height:1.35;margin:36px 0 10px}p{margin:0 0 14px}
+button{font:inherit;font-weight:700;color:inherit;min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);padding:8px 18px;cursor:pointer}
+button.go{background:var(--blue);border-color:var(--blue);color:var(--on)}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}h1:focus,h2:focus{outline:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.ls{display:grid;gap:10px}.ls button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:14px;line-height:1.4}
+.ls i{font-style:normal;font-size:26px;font-weight:900;text-align:center}.ls small{display:block;font-size:14px;font-weight:500}.ls .ok{background:var(--soft)}
+.pt{font-size:20px;font-weight:700;line-height:1.6;background:var(--soft);border-radius:14px;padding:16px 18px;margin:0}
+figure{margin:0;border:2px solid var(--ink);border-radius:16px;overflow:hidden}svg{display:block;width:100%;height:auto}svg text{font:700 13px "Zen Maru Gothic",sans-serif;fill:var(--ink)}
+.ctl{padding:12px 16px;border-top:1px solid var(--rule)}.ctl label{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:15px;font-weight:700}.ctl input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--blue)}
+#out{background:var(--soft);padding:12px 16px;font-weight:700;font-size:16px}
+.f{font-size:22px;font-weight:900;text-align:center;border-block:1px solid var(--rule);padding:12px 4px;margin:0 0 14px}
+ol.st{padding-left:1.6em;margin:0}.st li{margin-bottom:8px}
+.o{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.o button{font-weight:500;border:1px solid var(--line);line-height:1.45;padding:10px}.o .r{background:var(--soft);border:2px solid var(--blue);font-weight:700}.o .w{border:2px solid var(--red)}.o button:disabled{cursor:default}
+.ex{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:12px}.ex p{margin:0}.q{font-weight:700}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;margin-top:12px}
+nav{background:var(--top);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px) 0;font-size:14px}nav a{color:inherit;font-weight:700;padding:8px 0}#acct button:empty{display:none}#acct{display:flex;gap:10px;align-items:center}#acct button{min-height:40px;padding:4px 12px;font-size:14px}</style></head><body><nav><a href="index.html">教材一覧</a><span id="acct"></span></nav><header id="hd"></header><main id="app"></main>
+<script>{
+const $=i=>document.getElementById(i),G=9.8;
+const f=x=>{const s=x.toPrecision(2);return s.includes("e")?String(Math.round(x)):s};
+const f1=x=>x.toFixed(1);
+const ar=(x,y,X,Y,c,w=5)=>{const L=Math.hypot(X-x,Y-y);if(L<3)return"";const u=(X-x)/L,v=(Y-y)/L,h=Math.min(13,L*.7),a=X-u*h,b=Y-v*h,k=h*.55;return`<path d="M${x} ${y}L${a} ${b}" stroke="${c}" stroke-width="${w}"/><path d="M${X} ${Y}L${a-v*k} ${b+u*k}L${a+v*k} ${b-u*k}Z" fill="${c}"/>`};
+const tx=(x,y,s,c,a="start")=>`<text x="${x}" y="${y}" text-anchor="${a}" style="fill:${c||"var(--ink)"}">${s}</text>`;
+const svg=(h,s,l)=>`<svg viewBox="0 0 340 ${h}" role="img" aria-label="${l}" fill="none">${s}</svg>`;
+const ln=(x,y,X,Y,c="var(--ink)",e="")=>`<path d="M${x} ${y}L${X} ${Y}" stroke="${c}" stroke-width="2" ${e}/>`;
+const R="var(--red)",B="var(--blue)",T="var(--teal)",I="var(--ink)",Y="var(--top)";
+const box=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${Y}" stroke="${I}" stroke-width="2"/>`;
+// 講義: n題名 s副題 p要点 c操作[名前,最小,最大,刻み,初期値,単位] d図 t本文 e例題[問,手順] q確認問題 b復習ページ
+const L=[
+{n:"速さと加速度",s:"v＝v₀＋at と、グラフの面積",p:"加速度は「1秒ごとに、速さがどれだけ増えるか」。",
+c:[["はじめの速さ v₀",0,6,1,2," m/s"],["加速度 a",0,4,.5,3," m/s²"],["時間 t",0,5,.5,4," 秒"]],
+d:([u,a,t])=>{const v=u+a*t,x=u*t+a*t*t/2,X=k=>48+k*52,V=k=>232-k*5.6,cx=14+x*3.3;return[svg(262,
+`<path d="M0 52H340" stroke="${I}" stroke-width="2"/><path d="M${cx} 44v-12h10l7-11h18l8 11h9v12z" fill="${Y}" stroke="${I}" stroke-width="2"/><circle cx="${cx+12}" cy="45" r="6" fill="${I}"/><circle cx="${cx+39}" cy="45" r="6" fill="${I}"/>`+
+`<path d="M${X(0)} ${V(0)}V${V(u)}L${X(t)} ${V(v)}V${V(0)}Z" fill="${Y}" opacity=".75"/>`+ln(48,232,325,232)+ln(48,232,48,76)+`<path d="M${X(0)} ${V(u)}L${X(t)} ${V(v)}" stroke="${B}" stroke-width="5"/>`+tx(8,90,"速さ")+tx(325,252,"時間（秒）",I,"end")+[1,2,3,4,5].map(k=>tx(X(k),248,k<4?k:"",I,"middle")).join("")+tx(42,V(u)+5,u,I,"end")+tx(Math.min(X(t)+6,292),V(v)-8,f1(v),B),"車の動きと、速さと時間のグラフ"),
+`${t}秒後の速さ ${f1(v)} m/s、進んだ距離 ${f1(x)} m（黄色の面積）`]},
+t:["加速度 3 m/s² なら、1秒たつごとに速さが 3 m/s ずつ増えます。4秒なら 3×4＝12 m/s 増える。これに<b>はじめの速さ</b>を足すだけです。",["v＝v₀＋at"],"進んだ距離は、グラフの下の<b>面積</b>です。長方形（v₀×t）と三角形（½×t×at）を足します。",["x＝v₀t＋½at²"],"時間が問題に出てこないときは、次の式を使います。",["v²−v₀²＝2ax"],"速さが km/h で出たら、3.6 で割って m/s に直してから使います。72 km/h なら 20 m/s です。"],
+e:["初速度 2.0 m/s、加速度 3.0 m/s² で進む物体の、4.0秒後の速さと、進んだ距離は？",["分かっている数を書く：v₀＝2.0、a＝3.0、t＝4.0","速さは v＝v₀＋at に入れる：2.0＋3.0×4.0","v＝14 m/s","距離は x＝v₀t＋½at² に入れる：2.0×4.0＋½×3.0×4.0²","8.0＋24＝32 m"]],
+q:[{n:"速さ",h:"増えた分は a×t。はじめの速さ v₀ を足します。",v:[[2,3,4],[5,2,3],[1,4,2]],m:([u,a,t])=>[`初速度 ${f1(u)} m/s、加速度 ${f1(a)} m/s² の物体の、${f1(t)}秒後の速さは？`,f(u+a*t),f(a*t),f((u+a)*t),f(u+a+t)," m/s",`v＝${f1(u)}＋${f1(a)}×${f1(t)}＝${f(u+a*t)} m/s`]},
+{n:"進んだ距離",h:"x＝v₀t＋½at²。½ と t の2乗を忘れていませんか。",v:[[2,2,3],[4,1,2],[3,2,4]],m:([u,a,t])=>[`初速度 ${f1(u)} m/s、加速度 ${f1(a)} m/s² の物体が、${f1(t)}秒間に進む距離は？`,f(u*t+a*t*t/2),f(u*t+a*t*t),f(u*t),f(a*t*t/2)," m",`x＝${f1(u)}×${f1(t)}＋½×${f1(a)}×${f1(t)}²＝${f(u*t+a*t*t/2)} m`]},
+{n:"時間が出ない問題",h:"v²＝2ax で計算し、最後にルートを取ります。",v:[[2,9],[3,6],[4,8]],m:([a,x])=>[`止まっていた物体が ${f1(a)} m/s² で加速して ${f1(x)} m 進みました。速さは？`,f(Math.sqrt(2*a*x)),f(2*a*x),f(a*x),f(a+x)," m/s",`v²＝2×${f1(a)}×${f1(x)}＝${2*a*x} なので、v＝${f(Math.sqrt(2*a*x))} m/s`]}],b:"リードα 第1章（p.2〜）"},
+{n:"落下",s:"落ちる物体は 9.8 m/s² で加速する",p:"落下は、加速度が g＝9.8 m/s² と決まっている加速運動。",
+c:[["時間 t",0,2,.1,1," 秒"]],
+d:([t])=>{const y=G*t*t/2,P=k=>24+G*k*k/2*10;return[svg(262,`<path d="M0 232H340V262H0Z" fill="${Y}"/>`+ln(0,232,340,232)+ln(60,24,60,220,I,'stroke-dasharray="4 5"')+[0,5,10,15].map(k=>tx(52,29+k*10,k+" m",I,"end")).join("")+[0,.5,1,1.5,2].filter(k=>k<t-.01).map(k=>`<circle cx="140" cy="${P(k)}" r="11" stroke="${I}" stroke-width="2" stroke-dasharray="3 3"/>`+(k?tx(160,P(k)+9,k+"秒"):"")).join("")+`<circle cx="140" cy="${P(t)}" r="12" fill="${B}"/>`+ar(230,P(t)-10,230,Math.min(256,P(t)-10+G*t*2.4),R)+tx(242,P(t)-2,"速さ "+f1(G*t),R),"落ちるボールの位置と速さ"),
+`${f1(t)}秒後：速さ ${f1(G*t)} m/s、落ちた距離 ${f1(y)} m`]},
+t:["手をはなして落とすとき、はじめの速さは0。だから前回の式の v₀ を0、a を g に変えるだけです。",["v＝gt"],["y＝½gt²"],"図の点線を見てください。同じ0.5秒でも、落ちる距離が<b>だんだん長く</b>なっています。速さが増え続けているからです。","空気の抵抗を考えなければ、<b>重い物も軽い物も同時に落ちます</b>。式に質量 m が入っていないのがその理由です。"],
+e:["橋の上から石を静かに落とすと、3.0秒後に水面に着きました。橋の高さは？",["「静かに落とす」なので v₀＝0","聞かれているのは距離なので y＝½gt²","½×9.8×3.0²＝4.9×9.0","44.1 ≒ 44 m"]],
+q:[{n:"落下の速さ",h:"速さは v＝gt。g は 9.8 です。",v:[[3],[4],[5]],m:([t])=>[`物体を静かに落としました。${f1(t)}秒後の速さは？`,f(G*t),f(G*t*t/2),f(G+t),f(G/t)," m/s",`v＝9.8×${f1(t)}＝${f1(G*t)} ≒ ${f(G*t)} m/s`.replace("49.0 ≒ ","")]},
+{n:"落下の距離",h:"距離は y＝½gt²。t を2乗してから 4.9 をかけます。",v:[[2],[3],[4]],m:([t])=>[`物体を静かに落としました。${f1(t)}秒間に落ちる距離は？`,f(G*t*t/2),f(G*t*t),f(G*t/2),"4.9"," m",`y＝½×9.8×${f1(t)}²＝${f1(G*t*t/2)} ≒ ${f(G*t*t/2)} m`]},
+{n:"落下の考え方",h:"加速度は 9.8 m/s² で一定。重さは関係ありません。",v:[["空気の抵抗がないとき、1 kg と 5 kg の球を同じ高さから同時に落とすと？","同時に着く","5 kg が先に着く","1 kg が先に着く","5倍の差がつく","v＝gt にも y＝½gt² にも質量は出てきません。"],["物体が落ちている間、加速度は？","ずっと 9.8 m/s²","だんだん大きくなる","だんだん小さくなる","最初だけ 9.8 m/s²","増えるのは速さ。加速度は一定です。"],["落ちる時間が2倍になると、落ちる距離は？","4倍","2倍","½倍","変わらない","y＝½gt² の t が2倍になると、2²＝4倍です。"]],m:p=>[p[0],p[1],p[2],p[3],p[4],"",p[5]]}],b:"リードα 第2章（p.12〜）"},
+{n:"力の分解",s:"斜めの力を、横と縦に分ける",p:"斜めの力は「横の力」と「縦の力」に分けて考える。",
+c:[["角度 θ",0,90,5,30,"°"],["力の大きさ F",2,10,1,10," N"]],
+d:([q,F])=>{const r=q*Math.PI/180,x=F*Math.cos(r),y=F*Math.sin(r),k=16,ox=100,oy=196,ex=ox+x*k,ey=oy-y*k;return[svg(262,ln(10,222,330,222)+box(48,170,52,52)+ln(ex,oy,ex,ey,I,'stroke-dasharray="4 4"')+ln(ox,ey,ex,ey,I,'stroke-dasharray="4 4"')+ar(ox,oy,ex,oy,B)+ar(ox,oy,ox,ey,T)+ar(ox,oy,ex,ey,R,6)+(q>9&&q<81?tx(ox+38,oy-9,q+"°"):"")+tx(262,40,"元の力 "+F+" N",R,"middle")+tx(262,60,"横 "+f1(x)+" N",B,"middle")+tx(262,80,"縦 "+f1(y)+" N",T,"middle"),"箱を斜めに引く力と、その横と縦の成分"),
+`横 ${f1(x)} N、縦 ${f1(y)} N`]},
+t:["箱を斜め上に引くとき、箱を前に進めるのは<b>横の力</b>だけ。縦の力は箱を少し持ち上げるだけです。",["横＝F cosθ　縦＝F sinθ"],"cos は「角度の隣」、sin は「角度の向かい」と覚えます。よく出るのは2つだけです。",["30°：横 ×0.87　縦 ×0.50"],["60°：横 ×0.50　縦 ×0.87"],"迷ったら図を見ます。角度が小さいほど横に寝ているので、<b>横が大きい</b>。それで確かめられます。三学期の「仕事」でも、この横の力を使います。"],
+e:["水平から30°上向きに、10 N の力で箱を引きました。横の力は？",["図をかく：30°なので、ほとんど横に寝た矢印","横は「角度の隣」なので cos","10×cos30°＝10×0.87","8.7 N。元の10 N より小さいので、おかしくない"]],
+q:[{n:"横の成分",h:"横は角度の隣なので cos。60°なら 0.50、30°なら 0.87 をかけます。",v:[[10,60],[20,30],[8,60]],m:([F,q])=>{const r=q*Math.PI/180;return[`水平から ${q}° 上向きに ${F} N の力を加えます。水平方向の成分は？`,f(F*Math.cos(r)),f(F*Math.sin(r)),f(F),f(F*.707)," N",`${F}×cos${q}°＝${F}×${q==60?"0.50 ＝ ":"0.87 ≒ "}${f(F*Math.cos(r))} N`]}},
+{n:"縦の成分",h:"縦は角度の向かいなので sin。30°なら 0.50、60°なら 0.87 をかけます。",v:[[10,30],[20,60],[6,30]],m:([F,q])=>{const r=q*Math.PI/180;return[`水平から ${q}° 上向きに ${F} N の力を加えます。鉛直方向の成分は？`,f(F*Math.sin(r)),f(F*Math.cos(r)),f(F),f(F*.707)," N",`${F}×sin${q}°＝${F}×${q==30?"0.50 ＝ ":"0.87 ≒ "}${f(F*Math.sin(r))} N`]}},
+{n:"角度と成分",h:"上の図の角度を動かして、青い矢印を見てみましょう。",v:[["力の大きさは同じまま、角度を30°から60°に大きくすると、水平方向の成分は？","小さくなる","大きくなる","変わらない","2倍になる","矢印が立つほど、横の成分は小さくなります。"],["真上（90°）に引くとき、水平方向の成分は？","0","元の力と同じ","元の力の半分","元の力の2倍","真上の力には、横向きの分がまったくありません。"],["水平（0°）に引くとき、鉛直方向の成分は？","0","元の力と同じ","元の力の半分","元の力の2倍","真横の力には、縦向きの分がまったくありません。"]],m:p=>[p[0],p[1],p[2],p[3],p[4],"",p[5]]}],b:"リードα 第3章（p.22〜）"},
+{n:"重力とばね",s:"mg と kx、そしてつりあい",p:"止まっている物体では、反対向きの力どうしが同じ大きさ。",
+c:[["おもりの質量 m",0,2,.1,1," kg"],["ばね定数 k",50,200,10,100," N/m"]],
+d:([m,k])=>{const x=m*G/k,e=90+x*260,cx=130,z=Array.from({length:17},(_,i)=>`L${cx+(i%2?14:-14)} ${28+(e-36)*(i+.5)/17}`).join("");return[svg(262,`<path d="M70 8H190V20H70Z" fill="${I}"/>`+`<path d="M${cx} 20${z}L${cx} ${e}" stroke="${I}" stroke-width="2.5"/>`+ln(40,90,220,90,I,'stroke-dasharray="4 4"')+tx(226,95,"自然の長さ")+box(cx-18,e,36,30)+ar(cx+34,e+15,cx+34,e+15-m*2.3*G,B)+ar(cx-34,e+15,cx-34,e+15+m*2.3*G,R)+tx(226,150,"ばねの力 "+f1(m*G)+" N",B)+tx(226,172,"重力 "+f1(m*G)+" N",R),"ばねにつるしたおもりと、はたらく2つの力"),
+`重力 ${f1(m*G)} N、ばねの伸び ${(x*100).toFixed(1)} cm`]},
+t:["質量 kg は「物の量」、重力 N は「地球が引く力」。kg のままでは力の計算に使えないので、<b>9.8 をかけて N に直します</b>。",["重力 W＝mg"],"ばねは、伸ばした長さに比例した力で引き戻します。k が大きいほど硬いばねです。",["ばねの力 F＝kx"],"おもりをつるして止まったら、上向きのばねの力と、下向きの重力が<b>同じ大きさ</b>。これを「つりあい」といいます。",["kx＝mg"],"x は必ず<b>メートル</b>で入れます。10 cm なら 0.10 m です。"],
+e:["ばね定数 98 N/m のばねに 2.0 kg のおもりをつるして静止させました。伸びは？",["重力を N に直す：2.0×9.8＝19.6 N","止まっているので kx＝mg","98×x＝19.6","x＝0.20 m（20 cm）"]],
+q:[{n:"重力",h:"kg に 9.8 をかけると N になります。",v:[[3],[5],[.5]],m:([m])=>[`質量 ${f(m)} kg の物体にはたらく重力は？`,f(m*G),f(m),f(G/m),f(G+m)," N",`${f(m)}×9.8＝${f1(m*G)} ≒ ${f(m*G)} N`.replace("4.9 ≒ 4.9","4.9").replace("49.0 ≒ ","")]},
+{n:"ばねの力",h:"F＝kx。ばね定数と伸びをかけるだけです。",v:[[20,.1],[50,.2],[100,.3]],m:([k,x])=>[`ばね定数 ${k} N/m のばねを ${f(x)} m 伸ばすときの、ばねの力は？`,f(k*x),f(k/x),f(k*x*x/2),f(k*x/2)," N",`F＝${k}×${f(x)}＝${f(k*x)} N`]},
+{n:"つりあい",h:"まず重力 mg を出し、kx＝mg と書いてから x を求めます。",v:[[1,98],[2,98],[.5,49]],m:([m,k])=>[`ばね定数 ${k} N/m のばねに ${f(m)} kg のおもりをつるして静止させました。伸びは？`,f(m*G/k),f(k/m/G),f(m/k),f(2*m*G/k)," m",`${k}×x＝${f(m)}×9.8 より、x＝${f(m*G/k)} m`]}],b:"リードα 第3章（p.22〜）"},
+{n:"運動方程式",s:"ma＝F",p:"力を加えると加速する。力が大きいほど、軽いほど、よく加速する。",
+c:[["右向きの力 F",0,12,1,6," N"],["質量 m",1,4,.5,2," kg"],["左向きの力",0,6,1,0," N"]],
+d:([F,m,b])=>{const a=(F-b)/m,w=34+m*13,x=170-w/2,y=190-w;return[svg(232,ln(0,190,340,190)+box(x,y,w,w)+tx(170,y+w/2+5,m+" kg",light,"middle")+ar(x+w,190-w/2,x+w+F*8.5,190-w/2,R)+ar(x,190-w/2,x-b*8.5,190-w/2,B)+(a?ar(170,70,170+a*10.5,70,T):"")+tx(170,48,"加速度 "+f1(a)+" m/s²",T,"middle")+tx(330,214,"右 "+F+" N",R,"end")+(b?tx(10,214,"左 "+b+" N",B):""),"箱にはたらく力と加速度"),
+`(${F}−${b})÷${m}＝${f1(a)} m/s²`]},
+t:["同じ箱なら、2倍の力で押すと加速度も2倍。同じ力なら、重さが2倍の箱の加速度は半分になります。これを1本の式にしたのが運動方程式です。",["ma＝F"],"右と左の両方から力がはたらくときは、<b>進む向きの力から、反対向きの力を引いて</b> F に入れます。",["ma＝（進む向きの力）−（逆向きの力）"],"解き方はいつも同じです。①力の矢印をかく　②進む向きを決める　③ma＝ に力を入れる。"],
+e:["2.0 kg の箱を右に 10 N で引きます。左向きに 4.0 N の摩擦力がはたらくとき、加速度は？",["矢印をかく：右に10 N、左に4.0 N","右に進むので、力は 10−4.0＝6.0 N","ma＝F に入れる：2.0×a＝6.0","a＝3.0 m/s²"]],
+q:[{n:"加速度",h:"ma＝F に数字を入れて、a について解きます。",v:[[6,2],[12,3],[10,4]],m:([F,m])=>[`なめらかな床の上の ${f1(m)} kg の物体を、水平に ${f(F)} N で引きます。加速度は？`,f(F/m),f(F*m),f(m/F),f(F-m)," m/s²",`${f(m)}×a＝${f(F)} より、a＝${f(F/m)} m/s²`]},
+{n:"必要な力",h:"F を聞かれたら、m と a をかけるだけです。",v:[[2,3],[4,1.5],[5,2]],m:([m,a])=>[`${f1(m)} kg の物体を ${f1(a)} m/s² で加速させるのに必要な力は？（摩擦はなし）`,f(m*a),f(m/a),f(a/m),f(m+a)," N",`F＝${f1(m)}×${f1(a)}＝${f(m*a)} N`]},
+{n:"2つの力",h:"先に、右向きの力から左向きの力を引きます。",v:[[10,4,2],[15,6,3],[9,1,4]],m:([F,b,m])=>[`${f1(m)} kg の物体に、右へ ${F} N、左へ ${b} N の力がはたらきます。加速度は？`,f((F-b)/m),f((F+b)/m),f(F/m),f(F-b)," m/s²",`${f1(m)}×a＝${F}−${b} より、a＝${f((F-b)/m)} m/s²（右向き）`]}],b:"リードα 第4章（p.32〜）"},
+{n:"摩擦力",s:"止まっているときと、動いているとき",p:"止まっている間の摩擦力は、押した力と同じ。限界をこえると動き出す。",
+c:[["押す力",0,20,1,6," N"]],
+d:([p])=>{const mv=p>10,fr=mv?6:p,X=k=>52+k*13.6,V=k=>240-k*8;return[svg(262,ln(0,100,340,100)+box(146,52,48,48)+ar(194,76,194+p*6,76,R)+ar(146,92,146-fr*6,92,B)+tx(200,30,"押す力 "+p+" N",R)+tx(10,30,"摩擦力 "+fr+" N",B)+tx(170,122,mv?"動いている":p==10?"動き出す直前":"止まっている",I,"middle")+ln(52,240,330,240)+ln(52,240,52,144)+`<path d="M${X(0)} ${V(0)}L${X(10)} ${V(10)}M${X(10)} ${V(6)}H${X(20)}" stroke="${B}" stroke-width="4"/><circle cx="${X(p)}" cy="${V(fr)}" r="8" fill="${R}"/>`+tx(46,V(10)+5,"10",I,"end")+tx(46,V(6)+5,"6",I,"end")+tx(60,142,"摩擦力（N）")+tx(330,257,"押す力",I,"end"),"箱を押す力と摩擦力のグラフ"),
+mv?"動いている間の摩擦力は 6 N で一定":p==10?"限界の10 N（最大摩擦力）":`押す力も摩擦力も ${p} N でつりあい`]},
+t:["重い箱を軽く押しても動かないのは、床が<b>同じ力で押し返している</b>から。この間の摩擦力は、押した力とぴったり同じです。","押す力が限界（<b>最大摩擦力</b>）をこえると動き出します。図の箱では 10 N です。",["最大摩擦力＝μN"],"動き出すと、摩擦力は少し小さい一定の値になります。",["動摩擦力＝μ′N"],"N は床が物体を支える力（垂直抗力）です。水平な床で、上下に押したり引いたりしていなければ、N は重力 mg と同じ大きさです。","問題を見たら、まず<b>「止まっている？ 動いている？」</b>を確かめます。"],
+e:["垂直抗力 20 N、静止摩擦係数 0.50、動摩擦係数 0.30 の箱を 8.0 N で押しました。摩擦力は？",["まず限界を出す：最大摩擦力＝0.50×20＝10 N","押す力 8.0 N は、限界の 10 N より小さい","だから箱は止まったまま","止まっているので、摩擦力は押す力と同じ 8.0 N"]],
+q:[{n:"動摩擦力",h:"動いているときは μ′N。かけるだけです。",v:[[.3,20],[.2,50],[.4,10]],m:([u,N])=>[`床をすべっている物体があります。垂直抗力 ${N} N、動摩擦係数 ${f(u)} のとき、動摩擦力は？`,f(u*N),f(N/u),f(N),f((1-u)*N)," N",`${f(u)}×${N}＝${f(u*N)} N`]},
+{n:"静止中の摩擦力",h:"止まっているなら、押す力とつりあっています。",v:[[4,10],[8,15],[3,12]],m:([p,M])=>[`最大摩擦力が ${M} N の箱を ${f1(p)} N で押しましたが、動きません。いま、はたらいている摩擦力は？`,f(p),f(M),f(M-p),f(M+p)," N",`止まっているので、押す力と同じ ${f1(p)} N です。`]},
+{n:"動くかどうか",h:"最大摩擦力 μN を計算して、押す力と比べます。",v:[[20,.5,12],[30,.4,10],[40,.2,9]],m:([N,u,p])=>{const M=u*N,a=p>M?"動く":"動かない",b=p>M?"動かない":"動く";return[`垂直抗力 ${N} N、静止摩擦係数 ${f(u)} の箱を ${f(p)} N で押します。箱は動く？`,`${a}。限界は ${f(M)} N`,`${b}。限界は ${f(M)} N`,`${a}。限界は ${f(u*p)} N`,`${b}。限界は ${N+p} N`,"",`最大摩擦力は ${f(u)}×${N}＝${f(M)} N。押す力 ${f(p)} N の方が${p>M?"大きいので動きます":"小さいので動きません"}。`]}}],b:"リードα 第3章・第4章（p.22〜）"}];
+var light="light-dark(#1b1d2a,#f1f1f4)";
+const K="butsuri-v1";let st={};
+const blank=()=>({e:1,i:0,k:0,a:null,miss:[],done:false});
+const g=l=>st[l]??=blank();
+const save=(l,finished)=>{if(l!=null)st[l].u=Date.now();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}if(l!=null)dispatchEvent(new CustomEvent("progress",{detail:{l,s:st[l],finished:!!finished}}))};
+const ord=(i,k)=>[0,1,2,3].map(x=>(x+i*2+k*3+1)%4);
+const report=()=>"物理基礎ミニ講義の結果\n"+L.map((x,l)=>{const s=st[l];return`・${x.n}：${s?.done?"終了":s?"途中":"まだ"}${s?.miss?.length?"（つまずき："+s.miss.map(i=>x.q[i].n).join("、")+"）":""}`}).join("\n");
+function home(focus){const n=L.filter((_,l)=>st[l]?.done).length,nx=L.findIndex((_,l)=>!st[l]?.done);
+$("hd").innerHTML=`<h1 id="ti" tabindex="-1">物理基礎ミニ講義</h1><p>1回5〜10分。図を動かして、例題を見て、3問だけ解きます。間違えても、数字を変えてやり直せるので大丈夫。</p>`;
+$("app").innerHTML=`<h2 style="margin-top:0">${n?`${n} / 6 回 終了`:"第1回から始めよう"}</h2><div class="ls">${L.map((x,l)=>`<button id="go${l}" class="${st[l]?.done?"ok":""}"><i>${l+1}</i><span>${x.n}<small>${x.s}</small></span><small>${st[l]?.done?(st[l].miss.length?"終了・復習あり":"終了"):st[l]?"途中":l==nx?"次はここ":""}</small></button>`).join("")}</div>
+<h2>つまずいた問題</h2>${L.some((_,l)=>st[l]?.done&&st[l].miss.length)?`<p>最初に間違えた問題です。何も見ずに解けたら、ここから消えます。</p><div class="ls">${L.map((x,l)=>st[l]?.done?st[l].miss.map(i=>`<button data-r="${l},${i}"><i>${l+1}</i><span>${x.q[i].n}<small>${x.n}</small></span><small>解き直す</small></button>`).join(""):"").join("")}</div>`:"<p>講義を終えたときに間違いがあれば、ここに出ます。</p>"}
+<div class="row"><button id="cp">結果をコピー</button><span id="msg" role="status"></span></div><textarea id="tx" rows="7" readonly hidden aria-label="結果の文章"></textarea>`;
+L.forEach((_,l)=>$("go"+l).onclick=()=>{location.hash="lesson-"+(l+1)});
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{const[l,i]=b.dataset.r.split(",").map(Number);review(l,i,1,null)});
+$("cp").onclick=async()=>{const t=report();try{await navigator.clipboard.writeText(t);$("msg").textContent="コピーしました"}catch(e){$("tx").hidden=false;$("tx").value=t;$("tx").select();$("msg").textContent="下の文章を選んでコピーしてください"}};
+if(focus)$("ti").focus({preventScroll:true})}
+function card(l,i,k,a){const q=L[l].q[i],m=q.m(q.v[k%3]),un=m[5];return`<p class="q">${m[0]}</p><div class="o">${ord(i,k).map(v=>`<button data-v="${v}" ${a!=null?"disabled":""} class="${a===0&&v==0?"r":a===v&&v?"w":""}">${m[1+v]}${un}</button>`).join("")}</div>${a==null?"":`<div class="ex" role="status"><p><b>${a===0?"正解！":"おしい。ヒントを見てみよう"}</b></p><p>${a===0?m[6]:q.h}</p></div>`}`}
+function review(l,i,k,a){$("hd").innerHTML=`<h1 id="ti" tabindex="-1">解き直し：${L[l].q[i].n}</h1>`;
+$("app").innerHTML=card(l,i,k,a)+`<div class="row">${a==null?"":a===0?`<button class="go" id="nx">一覧へもどる</button>`:`<button class="go" id="nx">数字を変えてもう一度</button>`}<button id="ls">講義を見る</button></div>`;
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{const v=+b.dataset.v;if(v===0){st[l].miss=st[l].miss.filter(x=>x!=i);save(l)}review(l,i,k,v);$("nx").focus()});
+if($("nx"))$("nx").onclick=()=>a===0?home(1):review(l,i,k+1,null);
+$("ls").onclick=()=>{location.hash="lesson-"+(l+1)};if(a==null){scrollTo(0,0);$("ti").focus({preventScroll:true})}}
+function lesson(l){const x=L[l],s=g(l);save();
+$("hd").innerHTML=`<p style="margin-bottom:4px"><button id="bk">一覧へもどる</button></p><h1 id="ti" tabindex="-1">第${l+1}回　${x.n}</h1>`;
+$("app").innerHTML=`<p class="pt">${x.p}</p><h2>図を動かしてみよう</h2><figure><div id="fg"></div><div id="out" aria-live="polite"></div>${x.c.map((c,i)=>`<div class="ctl"><label for="c${i}">${c[0]}<output id="o${i}"></output><input type="range" id="c${i}" min="${c[1]}" max="${c[2]}" step="${c[3]}" value="${c[4]}"></label></div>`).join("")}</figure>
+<h2>ミニ講義</h2>${x.t.map(p=>Array.isArray(p)?`<p class="f">${p[0]}</p>`:`<p>${p}</p>`).join("")}
+<h2>例題</h2><p class="q">${x.e[0]}</p><div id="ex"></div><h2 id="qh">確認問題</h2><div id="qz"></div>`;
+const upd=()=>{const v=x.c.map((c,i)=>+$("c"+i).value),r=x.d(v);$("fg").innerHTML=r[0];$("out").textContent=r[1];x.c.forEach((c,i)=>$("o"+i).textContent=v[i]+c[5])};
+x.c.forEach((_,i)=>$("c"+i).oninput=upd);upd();
+const ex=()=>{const e=x.e[1];$("ex").innerHTML=`<ol class="st">${e.slice(0,s.e).map(t=>`<li>${t}</li>`).join("")}</ol>${s.e<e.length?`<div class="row"><button class="go" id="mo">次の行を見る</button></div>`:""}`;if($("mo"))$("mo").onclick=()=>{s.e++;save(l);ex();($("mo")||$("qh")).focus?.()}};ex();
+const qz=()=>{const z=$("qz");if(s.done){z.innerHTML=`<p class="pt">第${l+1}回、終了！${s.miss.length?" つまずいた問題は、明日もう一度。":" 全部一発で正解です。"}</p><p style="margin-top:14px">もう少し練習するなら、${x.b} の基礎CHECK。</p><div class="row">${l<5?`<button class="go" id="nl">第${l+2}回へ</button>`:""}<button id="hm">一覧へもどる</button><button id="ag">この3問をもう一度</button></div>`;
+if($("nl"))$("nl").onclick=()=>{location.hash="lesson-"+(l+2)};$("hm").onclick=()=>{location.hash="list"};$("ag").onclick=()=>{Object.assign(s,{r:(s.r||0)+1,i:0,k:(s.k+1)%3,a:null,miss:[],done:false});save(l);qz()};return}
+z.innerHTML=`<p>${s.i+1} / 3 問目　${x.q[s.i].n}</p>`+card(l,s.i,s.k,s.a)+(s.a==null?"":`<div class="row"><button class="go" id="nx">${s.a===0?(s.i<2?"次の問題へ":"終わる"):"数字を変えてもう一度"}</button></div>`);
+z.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{s.a=+b.dataset.v;if(s.a&&!s.miss.includes(s.i))s.miss.push(s.i);save(l);qz();$("nx").focus()});
+if($("nx"))$("nx").onclick=()=>{if(s.a===0){if(s.i<2){s.i++;s.k=0}else s.done=true}else s.k=(s.k+1)%3;s.a=null;save(l,s.done);qz();$("qh").scrollIntoView()}};qz();
+$("bk").onclick=()=>{location.hash="list"};$("ti").focus({preventScroll:true})}
+function route(){const m=/^#lesson-([1-6])$/.exec(location.hash);scrollTo(0,0);m?lesson(m[1]-1):home(1)}
+addEventListener("hashchange",route);
+try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){}route();
+window.page={id:"butsuri",get:()=>st,put:o=>{const c=JSON.stringify(o)!==JSON.stringify(st);st=o;save();if(c)route()}};
+}</script><script type="module">import {track} from "./sync.js";track(window.page);</script></body></html>

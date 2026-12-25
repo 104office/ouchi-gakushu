@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>つまずき診断テスト</title>
+<meta name="robots" content="noindex"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171f);--ink:light-dark(#1b1d2a,#f1f1f4);--top:light-dark(#ffd02e,#4a3a00);--soft:light-dark(#fff6d2,#262218);--line:light-dark(#8b8d99,#7d8090);--rule:light-dark(#dddde3,#353845);--blue:light-dark(#1747d1,#9db6ff);--on:light-dark(#fff,#11131b);--red:light-dark(#c3201f,#ff9a92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip}
+header,main{padding:28px max(5vw,16px)}header{background:var(--top)}
+header>*,main>*{max-width:820px;margin-inline:auto}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.15;font-weight:900;margin-block:0 10px}
+h2{font-size:26px;line-height:1.3;margin-block:0 6px}h3{font-size:18px;margin:0 0 8px}p{margin-block:0 14px}
+button{font:inherit;font-weight:700;color:inherit;min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);padding:8px 18px;cursor:pointer}
+button.go{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+#tabs button{text-align:left;padding:12px 14px;line-height:1.4}#tabs span{display:block;font-size:14px;font-weight:500}
+#tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:560px){#tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+fieldset{border:0;border-top:1px solid var(--rule);margin:0;padding:22px 0}legend{float:left;width:100%;font-weight:700;font-size:17px;margin-bottom:12px}
+.o{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.o label{display:flex;gap:10px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;line-height:1.45}
+.o label:has(:checked){border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.o label.ok{background:var(--soft)}
+.o .s{border-style:dashed;font-size:15px}input{accent-color:var(--blue);width:20px;height:20px;flex:none;margin:0}
+.ex{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:12px}.ex p{margin:0}
+.bad{color:var(--red)}.big{font-size:44px;font-weight:900;line-height:1.1}
+#res{border:3px solid var(--ink);border-radius:18px;padding:20px;margin-block:18px 26px}
+#res li{margin-bottom:10px}#res ol{padding-left:1.5em}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}sup,sub{line-height:0;font-size:.72em}
+textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;margin-top:12px}
+</style></head><body>
+<header><p style="margin:0 auto 6px"><a href="index.html" style="color:inherit;font-weight:700">教材一覧</a></p><h1>つまずき診断テスト</h1><p>三学期の予想範囲から、どこを復習すればよいかを探すテストです。1科目10〜12問、約10〜15分。紙に計算しながら、好きな科目から解いてください。迷ったら勘で選ばず「分からない」を選ぶと、結果が正確になります。</p><div id="tabs" role="group" aria-label="科目"></div></header>
+<main><div id="app"></div></main>
+<script>{
+// 各問: 単元, 問題, 正解, 誤答x3, 解説, 次にやること
+const S=[
+["物理基礎",[
+["仕事の正・負・0","水平な床の上を、物体が右へ動きました。この物体にはたらく重力がした仕事は。","0（仕事をしない）","正の仕事","負の仕事","質量によって正か負に変わる","重力は下向き、移動は横向きで垂直です。垂直な力は仕事をしません。","リードα p.46 基礎CHECK 1"],
+["斜めの力がする仕事","水平から60°上向きに 8.0 N の力を加え、水平に 5.0 m 動かしました。この力がした仕事は。","20 J","40 J","35 J","13 J","W＝Fx cosθ＝8.0×5.0×cos60°＝40×½＝20 J。","p.46 基礎CHECK 2・3 → p.50 の94"],
+["仕事の原理","軽い動滑車を1個使い、ロープを引いて荷物を 2.0 m 持ち上げます。直接持ち上げるときと比べると。","引く距離 4.0 m、力は½倍","引く距離 2.0 m、力は½倍","引く距離 4.0 m、力は同じ","引く距離 1.0 m、力は2倍","力が半分になるかわりに距離は2倍。仕事の量は変わりません。","p.46 基礎CHECK 4 → p.50 の95"],
+["仕事率","2.0分間に 600 J の仕事をするときの仕事率は。","5.0 W","300 W","1200 W","10 W","2.0分＝120秒。P＝W÷t＝600÷120＝5.0 W。分は必ず秒に直します。","p.46 基礎CHECK 5 → p.50 の96"],
+["運動エネルギー","質量 4.0 kg の物体が 3.0 m/s で動くときの運動エネルギーは。","18 J","36 J","6.0 J","12 J","K＝½mv²＝½×4.0×3.0²＝18 J。½と2乗を忘れないこと。","p.46 基礎CHECK 6"],
+["重力による位置エネルギー","地上 10 m にある質量 3.0 kg の物体の位置エネルギーは。地面を基準、重力加速度は 9.8 m/s² とします。","2.9×10² J","30 J","98 J","1.5×10² J","U＝mgh＝3.0×9.8×10＝294 ≒ 2.9×10² J。","p.46 基礎CHECK 7 → p.50 の98"],
+["弾性力による位置エネルギー","ばね定数 50 N/m のばねを 0.20 m 伸ばしたときの弾性エネルギーは。","1.0 J","2.0 J","5.0 J","10 J","U＝½kx²＝½×50×0.20²＝1.0 J。","p.46 基礎CHECK 8"],
+["仕事と運動エネルギーの関係","3.0 m/s で動く質量 2.0 kg の物体に、16 J の正の仕事をしました。速さは。","5.0 m/s","4.0 m/s","7.0 m/s","25 m/s","はじめのKは ½×2.0×3.0²＝9 J。9＋16＝25 J＝½×2.0×v² より v＝5.0。","p.47 例題20 → p.51 の101"],
+["力学的エネルギー保存","なめらかな斜面の高さ 10 m から静かにすべり落ちた物体の、一番下での速さは。重力加速度は 9.8 m/s² とします。","14 m/s","98 m/s","9.8 m/s","196 m/s","mgh＝½mv² より v²＝2×9.8×10＝196、v＝14。196 は v² です。","p.48 例題21 → p.52 の105(1)(2)"],
+["摩擦があるとき","力学的エネルギーが 50 J だった物体が、あらい面を通ると 32 J になりました。動摩擦力がした仕事は。","−18 J","18 J","82 J","−32 J","変化した分が摩擦力の仕事です。32−50＝−18 J。動きと逆向きなので負になります。","p.49 例題24 → p.52 の109"]]],
+["化学基礎",[
+["元素記号","カリウムの元素記号は。","K","Ca","Kr","P","K はカリウム、Ca はカルシウム、P はリン。","プリント p.7 の3（1〜20番を何も見ずに書く）"],
+["元素と単体","「元素」の意味で使われているのは。","牛乳にはカルシウムが多く含まれる","窒素は空気の約8割を占める","水素を燃やすと水ができる","酸素を吸って呼吸する","成分を指していれば元素、その物質そのものなら単体。牛乳の中に金属のカルシウムが入っているわけではありません。","プリント p.7 の4"],
+["同素体","同素体の組み合わせは。","酸素とオゾン","水と水蒸気","一酸化炭素と二酸化炭素","<sup>1</sup>H と <sup>2</sup>H","同じ元素からできた、性質の違う単体どうしが同素体。<sup>1</sup>H と <sup>2</sup>H は同位体です。","プリント p.7 の5（S・C・O・P）と、p.8 の同位体"],
+["原子の構造","原子番号17、質量数35の塩素原子がもつ中性子の数は。","18","17","35","52","中性子＝質量数−陽子＝35−17＝18。原子番号＝陽子の数＝電子の数です。","プリント p.8 の1 → p.9 の2"],
+["電子配置","硫黄 S（原子番号16）の電子配置は。","K(2) L(8) M(6)","K(2) L(6) M(8)","K(8) L(8)","K(2) L(8) M(8)","内側から K に2個、L に8個。残り6個が M に入ります。","プリント p.9 の3・4"],
+["価電子の数","アルゴン Ar の価電子の数は。","0","8","18","2","最外殻電子は8個ですが、貴ガスは結びつきにくいので価電子は0とします。","プリント p.9 の3"],
+["単原子イオンの式","酸化物イオンの化学式は。","O<sup>2−</sup>","O<sub>2</sub><sup>−</sup>","O<sup>2</sup>","O<sup>2+</sup>","酸素は電子を2個受け取り、2価の陰イオンになります。「2−」を右上に、数字と符号の両方を書きます。","プリント p.10 の1"],
+["イオンの名称","Cu<sup>＋</sup> の名称は。","銅(Ⅰ)イオン","銅(Ⅱ)イオン","銅化物イオン","酸化銅イオン","かっこの数字は価数。Cu<sup>＋</sup> は1価なので(Ⅰ)、Cu<sup>2＋</sup> が(Ⅱ)です。","プリント p.10 の1（銅と鉄をセットで）"],
+["多原子イオン","硫酸イオンの化学式は。","SO<sub>4</sub><sup>2−</sup>","SO<sub>4</sub><sup>−</sup>","S<sup>2−</sup>","HSO<sub>4</sub><sup>−</sup>","S²⁻ は硫化物イオン、HSO₄⁻ は硫酸水素イオンです。","プリント p.11 の2（10種類を暗記）"],
+["イオンができる反応式","マグネシウムがイオンになる変化は。","Mg → Mg<sup>2＋</sup>＋2e<sup>−</sup>","Mg＋2e<sup>−</sup> → Mg<sup>2＋</sup>","Mg → Mg<sup>2＋</sup>＋e<sup>−</sup>","Mg → Mg<sup>＋</sup>＋e<sup>−</sup>","Mg の価電子は2個。2個とも放出するので右辺に 2e⁻ を書きます。","プリント p.11 の3 → 4"],
+["周期表と元素の分類","F、Cl、Br、I のような17族の元素を何という。","ハロゲン","アルカリ金属","貴ガス","アルカリ土類金属","17族はハロゲン。価電子が7個で、1価の陰イオンになりやすい元素です。","プリント p.12 の要項と2"],
+["イオン化エネルギー","第3周期の次の元素のうち、イオン化エネルギーが最も小さいのは。","Na","Mg","Cl","Ar","左側の元素ほど小さく、陽イオンになりやすい。同じ周期では1族が最小、18族が最大です。","プリント p.13 の3・4"]]],
+["数学Ⅰ",[
+["平均値","4, 6, 7, 8, 10 の平均値は。","7","35","8","6","合計35を個数5で割って7。","教科書 p.178"],
+["中央値","9, 3, 10, 4, 8, 5 の中央値は。","6.5","7","5","8","先に小さい順へ。3, 4, 5, 8, 9, 10 の真ん中2つを平均して (5＋8)÷2＝6.5。","p.179。必ず並べ替えてから"],
+["四分位数","1, 3, 4, 6, 8, 9, 12, 13, 15 の第1四分位数は。","3.5","4","3","8","中央値8を除いた下半分 1, 3, 4, 6 の中央値なので (3＋4)÷2＝3.5。","p.182 例5 → 練習7"],
+["四分位範囲","最小値5、第1四分位数12、中央値18、第3四分位数26、最大値40 のとき、四分位範囲は。","14","35","6","8","Q₃−Q₁＝26−12＝14。35 は「範囲」です。","p.183 例6 → 練習8"],
+["箱ひげ図","箱ひげ図の「箱の長さ」が表すものは。","四分位範囲","範囲","標準偏差","平均値","箱は Q₁ から Q₃ まで。ひげの端から端までが範囲です。","p.184、p.206 問題1"],
+["外れ値","Q₁＝20、Q₃＝30 のとき、四分位範囲の1.5倍を基準にすると外れ値になるのは。","46","44","40","10","四分位範囲は10。20−15＝5 以下、または 30＋15＝45 以上が外れ値です。","p.186"],
+["分散","2, 4, 6, 8, 10 の分散は。","8","40","6","2√2","平均6。差の2乗は 16, 4, 0, 4, 16 で合計40。÷5 で8。2√2 は標準偏差です。","p.187〜189。平均 → 差 → 2乗 → 平均の表を作る"],
+["データの変換","全員の得点に5点を加えると、平均値と分散は。","平均は5増え、分散は同じ","平均も分散も5増える","平均は同じ、分散は25倍","平均は5増え、分散は25増える","全員が同じだけずれるので、散らばりは変わりません。","p.190〜192、p.208 演習問題A 3"],
+["相関係数","散布図の点が、右下がりの直線の近くに集まっています。相関係数に近いのは。","−0.9","0.9","0.1","−1.5","右下がりは負の相関。直線に近いほど −1 に近づきます。−1 より小さくはなりません。","p.193〜197、p.209 演習問題A 5(2)"],
+["仮説検定の考え方","「AとBの使いやすさは同じ」と仮定すると、調査結果のようなことが起こる確率は 0.02 でした。基準の確率が 0.05 のとき「Bの方が使いやすい」と判断してよい？","よい。0.02は基準より小さい","よくない。0.02は基準より小さい","よい。確率に関係なく調査結果だけで決まる","どんな場合も判断できない","めったに起こらないことが起きたので、最初の仮定が正しくなかったと考えます。","p.202〜204、p.206 問題3"]]],
+["数学B",[
+["数列と一般項","一般項が a<sub>n</sub>＝n²＋2 の数列の第5項は。","27","12","49","25","n に5を代入して 5²＋2＝27。","教科書 p.8〜9"],
+["等差数列の一般項","初項3、公差4の等差数列の第10項は。","39","43","40","30","3＋(10−1)×4＝39。公差を足すのは9回です。","p.10〜11"],
+["等差数列の和","初項2、末項20、項数10の等差数列の和は。","110","220","200","100","½×項数×(初項＋末項)＝½×10×22＝110。","p.13〜14"],
+["等比数列の一般項","初項3、公比2の等比数列の第5項は。","48","96","30","24","3×2⁴＝48。公比をかけるのは4回です。","p.17〜18"],
+["等比数列の和","初項3、公比2、項数4の等比数列の和は。","45","48","24","93","3(2⁴−1)÷(2−1)＝45。3＋6＋12＋24 と書き出しても確かめられます。","p.19〜20"],
+["Σの計算","Σ<sub>k＝1</sub><sup>n</sup>(2k＋1) を計算すると。","n²＋2n","n²＋n＋1","n²＋n","2n＋1","2×½n(n＋1)＋n＝n²＋2n。1 を n 個足すと n です。","p.23〜25"],
+["階差数列","1, 2, 4, 7, 11, … と続く数列の第10項は。","46","45","56","55","差は 1, 2, 3, …。1＋(1＋2＋…＋9)＝1＋45＝46。","p.27〜28"],
+["和から一般項","S<sub>n</sub>＝n² のとき、一般項 a<sub>n</sub> は。","2n−1","n²","2n＋1","2n","S<sub>n</sub> から1つ前の和を引きます。n²−(n−1)²＝2n−1。n＝1 でも成り立ちます。","p.29"],
+["分数の数列の和","1/(1·2)＋1/(2·3)＋…＋1/(9·10) の値は。","9/10","1/10","1/90","10/11","1/(1·2)＝1−1/2 のように分けると、途中が消えて 1−1/10＝9/10。","p.30"],
+["漸化式（等差型）","a₁＝4、a<sub>n＋1</sub>＝a<sub>n</sub>＋3 のとき、一般項は。","3n＋1","3n＋4","4n＋3","4·3<sup>n−1</sup>","毎回3を足すので、初項4・公差3の等差数列。4＋3(n−1)＝3n＋1。","p.34〜35"],
+["漸化式（pa＋q型）","a₁＝1、a<sub>n＋1</sub>＝2a<sub>n</sub>＋1 のとき、一般項は。","2<sup>n</sup>−1","2n−1","2<sup>n</sup>＋1","2<sup>n−1</sup>","両辺に1を足すと、a<sub>n</sub>＋1 が初項2・公比2の等比数列。よって 2<sup>n</sup>−1。","p.36 例題12 → 練習40"],
+["数学的帰納法","n＝1 で成り立つと示したあと、n＝k で成り立つと仮定して、次に示すのは。","n＝k＋1 で成り立つこと","n＝k−1 で成り立つこと","n＝1 で成り立つこと","n＝2k で成り立つこと","ドミノのように「k 番目が倒れれば次も倒れる」を示します。書き方の型を覚えると部分点につながります。","p.42〜43"]]]];
+const K="shindan-v2",$=i=>document.getElementById(i);
+let st={cur:0,a:[{},{},{},{}],done:[false,false,false,false]};
+const ord=(s,q)=>{const r=(s*2+q*3+1)%4;return[0,1,2,3].map(i=>(i+r)%4)};
+const plain=h=>{const d=document.createElement("div");d.innerHTML=h.replace(/<sup>(.*?)<\/sup>/g,"^($1)").replace(/<sub>(.*?)<\/sub>/g,"_$1");return d.textContent};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}window.claude?.hot?.snapshot(()=>st)};
+const LV={0:"正解",1:"不正解",2:"不正解",3:"不正解",x:"分からない",n:"習っていない"};
+function report(){return S.map((s,i)=>{if(!st.done[i])return"";const c=s[1].filter((_,q)=>st.a[i][q]==0).length;return`【${s[0]}】${c}/${s[1].length}\n`+s[1].map((q,j)=>{const v=st.a[i][j];return`・${q[0]}：${LV[v]??"未回答"}`+(v>0&&v<4?`（選んだ答え：${plain(q[2+ +v])}）`:"")}).join("\n")}).filter(Boolean).join("\n\n")}
+function tabs(){$("tabs").innerHTML=S.map((s,i)=>`<button id="t${i}" aria-pressed="${st.cur==i}">${s[0]}<span>${st.done[i]?"採点済み "+s[1].filter((_,q)=>st.a[i][q]==0).length+"/"+s[1].length:Object.keys(st.a[i]).length+"/"+s[1].length+" 回答"}</span></button>`).join("");S.forEach((_,i)=>$("t"+i).onclick=()=>{st.cur=i;save();draw()})}
+function draw(){tabs();const s=st.cur,Q=S[s][1],A=st.a[s],D=st.done[s];let h=`<h2 id="hd" tabindex="-1">${S[s][0]}</h2>`;
+if(D){const ok=Q.filter((_,q)=>A[q]==0).length,w=Q.filter((_,q)=>A[q]!=0&&A[q]!="n"),n=Q.filter((_,q)=>A[q]=="n");
+h+=`<section id="res"><div class="big">${ok} / ${Q.length}</div><p>${w.length?"復習は、次の順番がおすすめです。前の単元が後の単元の土台になります。書いてあるページを見て、例題から解き直してください。":"答えた単元の基本は押さえられています。学校ワークの基本問題に進みましょう。"}</p>${w.length?`<ol>${w.map(q=>`<li><b>${q[0]}</b><br>${q[7]}</li>`).join("")}</ol>`:""}${n.length?`<p>まだ習っていない単元：${n.map(q=>q[0]).join("、")}</p>`:""}<div class="row"><button class="go" id="cp">結果をコピー</button><button id="re">この科目を解き直す</button><span id="msg" role="status"></span></div><textarea id="tx" rows="7" readonly hidden aria-label="結果の文章"></textarea></section>`}
+h+=Q.map((q,j)=>`<fieldset><legend>問${j+1}　${q[1]}</legend><div class="o">${[...ord(s,j),"x","n"].map(v=>`<label class="${v==="x"||v==="n"?"s":""}${D&&v===0?" ok":""}"><input type="radio" id="q${s}-${j}-${v}" name="q${j}" value="${v}" ${A[j]==v&&A[j]!=null?"checked":""} ${D?"disabled":""}><span>${v==="x"?"分からない":v==="n"?"まだ習っていない":q[2+v]}</span></label>`).join("")}</div>${D?`<div class="ex"><p><b class="${A[j]==0?"":"bad"}">${LV[A[j]]}</b>　正解は ${q[2]}</p><p>${q[6]}</p></div>`:""}</fieldset>`).join("");
+if(!D)h+=`<div class="row"><button class="go" id="gr">答え合わせをする</button><span id="msg" role="status"></span></div>`;
+$("app").innerHTML=h;
+document.querySelectorAll("#app input").forEach(e=>e.onchange=()=>{A[+e.name.slice(1)]=e.value;save();tabs()});
+if(D){$("re").onclick=()=>{st.a[s]={};st.done[s]=false;save();draw();$("hd").focus()};
+$("cp").onclick=async()=>{const t=report();try{await navigator.clipboard.writeText(t);$("msg").textContent="採点済みの全科目をコピーしました"}catch(e){$("tx").hidden=false;$("tx").value=t;$("tx").select();$("msg").textContent="下の文章を選んでコピーしてください"}}}
+else $("gr").onclick=()=>{const m=Q.findIndex((_,q)=>A[q]==null);if(m>=0){$("msg").textContent=`問${m+1}がまだです`;$(`q${s}-${m}-x`).closest("fieldset").scrollIntoView();return}st.done[s]=true;save();draw();$("hd").scrollIntoView();$("hd").focus({preventScroll:true})}}
+const start=d=>{if(d?.a)st=d;else try{const v=JSON.parse(localStorage.getItem(K));if(v?.a)st=v}catch(e){}save();draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
