@@ -69,7 +69,7 @@ export function track(page) {
     if (!u) return;
     try {
       const snap = await F.getDoc(ref()), far = snap.data()?.lessons || {}, near = page.get(), out = {};
-      for (const l of new Set([...Object.keys(far), ...Object.keys(near)])) out[l] = newer(near[l], far[l]) || near[l];
+      for (const l of new Set([...Object.keys(far), ...Object.keys(near)])) out[l] = newer(far[l], near[l]) || near[l];
       page.put(out);
       on = true;
       say("記録されます");

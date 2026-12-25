@@ -97,7 +97,8 @@ var light="light-dark(#1b1d2a,#f1f1f4)";
 const K="butsuri-v1";let st={};
 const blank=()=>({e:1,i:0,k:0,a:null,miss:[],done:false});
 const g=l=>st[l]??=blank();
-const save=(l,finished)=>{if(l!=null)st[l].u=Date.now();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}if(l!=null)dispatchEvent(new CustomEvent("progress",{detail:{l,s:st[l],finished:!!finished}}))};
+const DEMO=new URLSearchParams(location.search).has("mihon");
+const save=(l,finished)=>{if(l!=null)st[l].u=Date.now();if(DEMO)return;try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}if(l!=null)dispatchEvent(new CustomEvent("progress",{detail:{l,s:st[l],finished:!!finished}}))};
 const ord=(i,k)=>[0,1,2,3].map(x=>(x+i*2+k*3+1)%4);
 const report=()=>"物理基礎ミニ講義の結果\n"+L.map((x,l)=>{const s=st[l];return`・${x.n}：${s?.done?"終了":s?"途中":"まだ"}${s?.miss?.length?"（つまずき："+s.miss.map(i=>x.q[i].n).join("、")+"）":""}`}).join("\n");
 function home(focus){const n=L.filter((_,l)=>st[l]?.done).length,nx=L.findIndex((_,l)=>!st[l]?.done);
@@ -131,6 +132,6 @@ if($("nx"))$("nx").onclick=()=>{if(s.a===0){if(s.i<2){s.i++;s.k=0}else s.done=tr
 $("bk").onclick=()=>{location.hash="list"};$("ti").focus({preventScroll:true})}
 function route(){const m=/^#lesson-([1-6])$/.exec(location.hash);scrollTo(0,0);m?lesson(m[1]-1):home(1)}
 addEventListener("hashchange",route);
-try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){}route();
+if(!DEMO)try{st=JSON.parse(localStorage.getItem(K))||{}}catch(e){}route();
 window.page={id:"butsuri",get:()=>st,put:o=>{const c=JSON.stringify(o)!==JSON.stringify(st);st=o;save();if(c)route()}};
-}</script><script type="module">import {track} from "./sync.js";track(window.page);</script></body></html>
+}</script><script type="module">if(new URLSearchParams(location.search).has("mihon")){document.querySelector("nav a").href="oya.html";document.querySelector("nav a").textContent="学習の記録にもどる";document.getElementById("acct").textContent="見本（記録されません）"}else import("./sync.js").then(m=>m.track(window.page));</script></body></html>

@@ -11,7 +11,7 @@ const key=d=>d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
 function draw(){app.replaceChildren();const days={};G.forEach(g=>{const k=key(g);days[k]=(days[k]||0)+1});const now=new Date(),t=days[key(now)];
 app.append(el("p","big",t?"今日は "+t+" 回分終わりました":"今日はまだです"));
 app.append(el("h2","","この2週間"));const D=el("div","days");for(let i=13;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),n=days[key(d)];const c=el("div",n?"on":"");c.append(el("div","",(d.getMonth()+1)+"/"+d.getDate()),el("div","",n?n+"回":"−"));c.firstChild.style.cssText=c.lastChild.style.cssText="border:0;padding:0";D.append(c)}app.append(D);
-app.append(el("h2","","物理基礎"));const U=el("div","ls");N.forEach((n,i)=>{const s=P[i],r=el("div",s?.done?"ok":""),x=el("span","",(i+1)+"　"+n[0]);r.append(x,el("small","",s?.done?"終了":s?.u?"途中":"まだ"));U.append(r)});app.append(U);
+app.append(el("h2","","物理基礎"),el("p","","押すと、内容を見本で見られます。見本で解いても、記録には入りません。"));const U=el("div","ls");N.forEach((n,i)=>{const s=P[i],r=el("a",s?.done?"ok":""),x=el("span","",(i+1)+"　"+n[0]);r.href="butsuri.html?mihon#lesson-"+(i+1);r.append(x,el("small","",s?.done?"終了":s?.u?"途中":"まだ"));U.append(r)});app.append(U);
 const m=N.flatMap((n,i)=>(P[i]?.miss||[]).map(q=>n[0]+"："+n[q+1])),d=el("details");d.append(el("summary","","復習が残っている問題（"+m.length+"）"),el("p","",m.length?m.join("、"):"ありません"));app.append(d)}
 start(u=>{off.forEach(f=>f());off=[];app.replaceChildren();if(!u)return;
 const bad=e=>{app.replaceChildren();say(e.code==="permission-denied"?"このアカウントでは見られません":"読み込めませんでした")};
