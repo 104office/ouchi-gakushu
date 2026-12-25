@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja"><head><title>どっちだと思う？</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap"><link rel="stylesheet" href="site.css"><style>
+:root{color-scheme:only light;--red:#d02a28;--teal:#00776b}
+h2{margin-top:0;line-height:1.4}h2:focus{outline:0}
+svg{display:block;width:100%;height:auto;border:2px solid var(--ink);border-radius:16px}
+svg text{font:700 14px "Zen Maru Gothic",sans-serif;fill:var(--ink)}
+.meter{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin:12px 0 18px;font-size:15px;font-weight:700}
+.bar{height:16px;border-radius:8px;background:var(--rule);overflow:hidden}.bar i{display:block;height:100%;width:0}
+.pick{display:grid;gap:10px}.pick button{min-height:54px;text-align:left}.pick button:disabled{cursor:default}.pick .on{background:var(--soft);border-width:3px}
+.go{background:var(--blue);border-color:var(--blue);color:var(--on);width:100%;min-height:54px;margin-top:14px}
+#say{margin-top:16px}#say:not(:empty){background:var(--soft);border-radius:14px;padding:14px 16px}#say p{margin:0}#say b{font-size:20px;font-weight:900}
+label{display:block;font-weight:700}input{width:100%;height:40px;margin:0;accent-color:var(--blue)}
+.menu{display:grid;gap:10px}.menu button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;text-align:left;line-height:1.4}.menu small{display:block;font-size:14px;font-weight:500}.menu .ok{background:var(--soft)}.sub{width:100%;margin-top:10px}.num{font-size:14px;font-weight:700;margin:0}
+</style></head><body>
+<header><h1>どっちだと思う？</h1><p>カンで選んで、動かしてみるだけ。</p></header>
+<main id="app"></main>
+<script>
+const app=document.getElementById("app"),RED="var(--red)",BLUE="var(--blue)";
+const hill=p=>x=>{if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,h]=p[i-1],[b,k]=p[i];return h+(k-h)*(1-Math.cos(Math.PI*(x-a)/(b-a)))/2}return p.at(-1)[1]};
+const Y=h=>190-h*1.7;
+// コース: name, color, pts[横,高さ], from 出発, to 終点
+const one=(pts,from=52)=>[{name:"速さ",color:RED,pts,from,to:318}];
+const C=[
+{t:"いちばん速くなるのは、どこ？",o:["A　てっぺん","B　坂の途中","C　下"],a:2,
+ c:one([[20,90],[50,90],[180,0],[330,0]]),m:[["A",56],["B",115],["C",200]],
+ s:"坂をおりるほど速くなって、いちばん下で最高になります。"},
+{t:"下に着いたとき、速いのはどっち？",o:["赤　高い山から","青　低い山から","同じ"],a:0,
+ c:[{name:"赤",color:RED,pts:[[20,90],[50,90],[170,0],[330,0]],from:52,to:318},{name:"青",color:BLUE,pts:[[20,40],[50,40],[170,0],[330,0]],from:52,to:286}],
+ s:"高いところから出たほうが、下で速くなります。"},
+{t:"出発の高さは同じ。下に着いたとき、速いのは？",o:["赤　急な坂","青　ゆるい坂","同じ"],a:2,
+ c:[{name:"赤",color:RED,pts:[[20,80],[50,80],[120,0],[330,0]],from:52,to:318},{name:"青",color:BLUE,pts:[[20,80],[50,80],[270,0],[330,0]],from:52,to:290}],
+ s:"先に着くのは急な坂。でも、下での速さは同じです。速さを決めるのは、坂の急さではなくて高さでした。"},
+{t:"次の山は、出発より高い。越えられる？",o:["越えられる","越えられない"],a:1,
+ c:one([[10,60],[40,60],[120,0],[210,85],[290,0],[330,0]],43),
+ s:"出発した高さまでしか上がれなくて、もどってきます。だから本物のコースターも、最初の山がいちばん高いことが多いんです。"}];
+let run=0;
+function scene(c,marks=[]){const line=k=>{const f=hill(k.pts);let d="";for(let x=0;x<=340;x+=4)d+=(x?"L":"M")+x+" "+Y(f(x)).toFixed(1);return d};
+ return`<svg viewBox="0 0 340 215" role="img" aria-label="コースターのコース"><path d="M0 199H340" stroke="var(--rule)" stroke-width="2"/>${c.map(k=>`<path d="${line(k)}" transform="translate(0 7)" fill="none" stroke="${k.color}" stroke-width="4"/>`).join("")}${marks.map(([n,x])=>`<text x="${x}" y="${Y(hill(c[0].pts)(x))-22}" text-anchor="middle">${n}</text>`).join("")}${c.map(k=>`<g class="car"><rect x="-13" y="-10" width="26" height="13" rx="5" fill="${k.color}"/><circle cx="-7" cy="4" r="3.5" fill="var(--ink)"/><circle cx="7" cy="4" r="3.5" fill="var(--ink)"/></g>`).join("")}</svg><div class="meter">${c.map(k=>`<span>${k.name==="速さ"?"":k.name+"の"}速さ</span><div class="bar"><i style="background:${k.color}"></i></div>`).join("")}</div>`}
+function place(i,k,x,v){const f=hill(k.pts),a=Math.atan2(Y(f(x+1))-Y(f(x-1)),2)*180/Math.PI;app.querySelectorAll(".car")[i].setAttribute("transform",`translate(${x} ${Y(f(x))}) rotate(${a})`);app.querySelectorAll(".bar i")[i].style.width=Math.min(100,v/2.4)+"%"}
+// 高さの差から速さを出す。まさつは考えない
+function ride(c){const id=++run,S=c.map(k=>({k,f:hill(k.pts),x:k.from,dir:1,v:0,end:false,passed:true}));S.forEach(s=>s.E=s.f(s.x));
+ return new Promise(ok=>{let last=0;const tick=t=>{if(id!==run)return;const dt=Math.min(.03,last?(t-last)/1000:.016)/4;last=t;
+  S.forEach((s,i)=>{for(let n=0;n<4&&!s.end;n++){const gap=s.E-s.f(s.x);s.v=Math.max(20,24*Math.sqrt(Math.max(0,gap)));const g=(s.f(s.x+1)-s.f(s.x-1))/2*1.7,nx=s.x+s.dir*s.v*dt/Math.hypot(1,g);
+    if(s.f(nx)>s.E){if(s.dir<0){s.end=true;s.v=0}else{s.dir=-1;s.passed=false}}else s.x=nx;
+    if(s.x>=s.k.to){s.x=s.k.to;s.end=true}if(s.dir<0&&s.x<=s.k.from+1){s.end=true;s.v=0}}
+   place(i,s.k,s.x,s.v)});
+  S.every(s=>s.end)?ok(S.every(s=>s.passed)):requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
+const head=()=>{scrollTo(0,0);app.querySelector("h2").focus({preventScroll:true})};
+// ここから下は、時間 t（秒）の絵を返す場面。G は画面上の落ちる勢い
+const G=160,FL=190,INK="var(--ink)",TEAL="var(--teal)";
+const tx=(x,y,s,c=INK,a="middle")=>`<text x="${x}" y="${y}" text-anchor="${a}" style="fill:${c}">${s}</text>`;
+const ln=(x,y,X,Y2,c=INK,w=3,e="")=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y2}" stroke="${c}" stroke-width="${w}" ${e}/>`;
+const dash='stroke-dasharray="5 5"';
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const box=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${c}"/>`;
+const floor=(y=FL)=>ln(0,y,340,y);
+const arrow=(x,y,X,Y2,c,w=5)=>{const L=Math.hypot(X-x,Y2-y)||1,u=(X-x)/L,v=(Y2-y)/L;return ln(x,y,X-u*9,Y2-v*9,c,w)+`<path d="M${X} ${Y2}L${X-u*13-v*8} ${Y2-v*13+u*8}L${X-u*13+v*8} ${Y2-v*13-u*8}Z" fill="${c}"/>`};
+const stopAt=(v,a,t)=>{const T=Math.min(t,v/a);return v*T-a*T*T/2};
+const cart=(x,y,c)=>box(x,y-24,44,18,c)+dot(x+10,y-4,4,INK)+dot(x+34,y-4,4,INK);
+const coil=(x,y,Y2)=>{let d=`M${x} ${y}`;for(let i=0;i<12;i++)d+=`L${x+(i%2?10:-10)} ${y+(Y2-y)*(i+.5)/12}`;return`<path d="${d}L${x} ${Y2}" fill="none" stroke="${INK}" stroke-width="2.5"/>`};
+const person=(x,y,s,c)=>dot(x,y-42*s,9*s,c)+box(x-8*s,y-32*s,16*s,28*s,c)+box(x-12*s,y-4,24*s,4,INK);
+const fall=(h,t)=>Math.min(h,G*t*t/2);
+const D=[
+{t:"重いボールと軽いボール。同時に落とすと、先に着くのは？",o:["赤　重いほう","青　軽いほう","ほぼ同時"],a:2,d:1.6,
+ f:t=>floor()+dot(110,35+fall(137,t),18,RED)+dot(220,44+fall(137,t),9,BLUE),
+ s:"重さは関係ありません。紙や羽根がゆっくり落ちるのは、軽いからではなく、空気がじゃまをするからです。"},
+{t:"赤はそのまま落とす。青は真横に投げる。先に着くのは？",o:["赤　落とした","青　投げた","同時"],a:2,d:1.6,
+ f:t=>{const y=40+fall(140,t),T=Math.min(t,Math.sqrt(280/G));return floor()+ln(0,52,52,52)+dot(38,y,10,RED)+dot(62+T*170,y,10,BLUE)},
+ s:"横に進みながらでも、落ち方は同じ。横の動きと縦の動きは、別々に進みます。"},
+{t:"青は赤の2倍の高さから。着くまでの時間は？",o:["ちょうど2倍","2倍より短い","2倍より長い"],a:1,d:1.7,
+ f:t=>{const A=Math.sqrt(140/G),B=Math.sqrt(280/G);return floor()+dot(100,110+fall(70,t),10,RED)+dot(220,40+fall(140,t),10,BLUE)+tx(100,210,Math.min(t,A).toFixed(1)+"秒",RED)+tx(220,210,Math.min(t,B).toFixed(1)+"秒",BLUE)},
+ s:"落ちながらどんどん速くなるので、後半はあっという間。2倍の高さでも、時間は約1.4倍です。"},
+{t:"真上に投げたボール。いちばん上での速さは？",o:["いちばん速い","投げたときと同じ","一瞬だけゼロ"],a:2,d:2.7,
+ f:t=>{const T=Math.min(t,2.625),y=180-210*T+G*T*T/2,v=Math.abs(210-G*T);return floor()+(t>1.31?ln(120,42,220,42,TEAL,2,dash)+tx(262,47,"ここでゼロ",TEAL):"")+dot(170,y,10,RED)+tx(24,96,"速さ",INK,"start")+box(24,104,90,12,"var(--rule)")+box(24,104,Math.max(0,90*v/210),12,RED)},
+ s:"上がるほど遅くなり、てっぺんで一瞬止まって、また速くなりながら落ちます。もどってきたときの速さは、投げたときと同じです。"}];
+const S=[
+{t:"同じ速さで押し出した箱。遠くまですべるのは？",o:["青　氷の上","赤　じゅうたんの上","同じ"],a:0,d:2.6,
+ f:t=>floor(85)+floor()+tx(330,106,"氷",BLUE,"end")+tx(330,210,"じゅうたん",RED,"end")+box(14+stopAt(200,80,t),55,30,30,BLUE)+box(14+stopAt(200,320,t),160,30,30,RED),
+ s:"ものが止まるのは、床との「こすれ」のせい。こすれが小さいほど、遠くまで進みます。"},
+{t:"じゃまするものが何もない氷の上。一度押した箱は？",o:["だんだん遅くなって止まる","ずっと同じ速さで進む","だんだん速くなる"],a:1,d:2.6,
+ f:t=>{let g="";for(let k=0;k*.4<=t;k++)g+=dot(35+k*44,205,3.5,BLUE);return floor()+g+box(20+110*Math.min(t,2.6),160,30,30,BLUE)},
+ s:"押すのをやめても、止めるものがなければ止まりません。下の点は同じ時間ごとの場所。間がそろっているのは、速さが変わらないからです。"},
+{t:"同じ力で押し続ける。速くなるのは？",o:["青　空のカート","赤　荷物いっぱいのカート","同じ"],a:0,d:2.2,
+ f:t=>{const T=Math.min(t,2.2),a=10+52*T*T,b=10+17*T*T;return floor(85)+floor()+cart(a,85,BLUE)+cart(b,190,RED)+box(b+4,146,16,20,RED)+box(b+23,146,16,20,RED)},
+ s:"重いものほど、動かしにくい。買い物カートと同じです。"},
+{t:"車のスピードが2倍。同じブレーキで、止まるまでの距離は？",o:["同じ","2倍","4倍"],a:2,d:2.7,
+ f:t=>{const a=stopAt(100,80,t),b=stopAt(200,80,t);return floor(85)+floor()+cart(10+a,85,BLUE)+cart(10+b,190,RED)+tx(330,30,"ふつうのスピード",BLUE,"end")+tx(330,135,"2倍のスピード",RED,"end")+ln(10,95,10+a,95,BLUE,4)+ln(10,200,10+b,200,RED,4)},
+ s:"2倍ではなく、4倍です。スピードの出しすぎが危ないのは、このためです。"}];
+const N=[
+{t:"ばねに、おもりを1個つるした。2個にすると、伸びは？",o:["変わらない","2倍","4倍"],a:1,d:2.6,
+ f:t=>{const k=t>=2.6?1:1-Math.exp(-2.6*t)*Math.cos(9*t),a=80+34*k,b=80+68*k;return ln(40,14,300,14)+ln(50,80,290,80,INK,1.5,dash)+coil(110,14,a)+coil(230,14,b)+box(97,a,26,18,RED)+box(217,b,26,18,BLUE)+box(217,b+20,26,18,BLUE)},
+ s:"点線が、もとの長さ。おもりを2倍にすると、伸びもきっちり2倍です。はかりは、これを利用しています。"},
+{t:"ばねで玉を真上に飛ばす。2倍ちぢめると、高さは？",o:["2倍","4倍","同じ"],a:1,d:3,
+ f:t=>{const p=(x,c,h,col)=>{const T=t-.3,v=Math.sqrt(2*G*h),up=T>0?Math.max(0,v*T-G*T*T/2):0,top=T>0?160:160+c;return coil(x,FL,top)+ln(x-14,top,x+14,top)+(T>v/G?ln(x-34,150-h,x+34,150-h,col,2,dash):"")+dot(x,top-10-up,9,col)};return floor()+p(100,9,33,RED)+p(230,18,132,BLUE)+tx(100,209,"少しちぢめる",RED)+tx(230,209,"2倍ちぢめる",BLUE)},
+ s:"ちぢめるほど力も強くなるので、ためこむ勢いは4倍。高さも約4倍になります。"},
+{t:"重い荷物を台の上へ。小さい力ですむのは？",o:["赤　まっすぐ持ち上げる","青　長い坂を押す","同じ"],a:1,d:2.6,
+ f:t=>{const k=Math.min(1,t/2.4),y=190-90*k,x=300-180*k,A=Math.atan2(90,180)*180/Math.PI;return floor()+`<path d="M300 190L120 100V190Z" fill="var(--soft)" stroke="${INK}" stroke-width="3"/>`+box(48,y-28,28,28,RED)+arrow(62,y-28,62,Math.max(4,y-86),RED,7)+`<g transform="translate(${x} ${y}) rotate(${A})">${box(-28,-28,28,28,BLUE)}${arrow(30,-14,3,-14,BLUE,4)}</g>`},
+ s:"坂なら、力は小さくてすみます。そのかわり、押す距離は長くなります。すべりのいい坂なら、力×距離はどちらも同じです。"},
+{t:"ふりこから手をはなす。反対側では、どこまで上がる？",o:["もっと高く","同じ高さ","ずっと低く"],a:1,d:2.6,
+ f:t=>{const q=-.9*Math.cos(Math.PI*2*Math.min(t,2.6)/2.6),x=170+140*Math.sin(q),y=20+140*Math.cos(q),h=20+140*Math.cos(.9);return ln(110,20,230,20)+ln(20,h,320,h,TEAL,2,dash)+ln(170,20,x,y,INK,2)+dot(x,y,12,RED)},
+ s:"はなした高さと、ほぼ同じところまで上がります。ジェットコースターと同じしくみです。実際は空気のせいで、少しずつ低くなります。"}];
+const B=[
+{t:"電車が急に止まった。床のボールはどう動く？",o:["前にころがる","後ろにころがる","動かない"],a:0,d:2.2,
+ f:t=>{const v=120,a=t<.7?v*t:v*.7+stopAt(v,400,t-.7),b=Math.min(v*t,a+118);return ln(0,198,340,198)+`<rect x="${10+a}" y="80" width="170" height="104" rx="12" fill="var(--soft)" stroke="${INK}" stroke-width="3"/>`+box(28+a,96,38,30,"#cfe3ff")+box(76+a,96,38,30,"#cfe3ff")+box(124+a,96,38,30,"#cfe3ff")+dot(40+a,190,7,INK)+dot(150+a,190,7,INK)+dot(45+b,173,9,RED)+(t<.8?arrow(200,40,260,40,TEAL):tx(230,46,"急ブレーキ",TEAL))},
+ s:"電車は止まっても、ボールはそのまま進み続けようとします。急ブレーキで体が前に倒れそうになるのも同じです。"},
+{t:"スケート場で、2人が押し合った。速く動くのは？",o:["赤　軽い人","青　重い人","同じ"],a:0,d:2,
+ f:t=>{const T=Math.max(0,Math.min(t,2)-.4);return floor()+person(150-80*T,190,1.1,RED)+person(186+32*T,190,1.7,BLUE)+(T?"":ln(158,164,176,164))},
+ s:"押す力は、おたがいに同じ大きさ。軽い人のほうが、大きく動きます。"},
+{t:"エレベーターが上に動き出す瞬間。はかりの目もりは？",o:["増える","減る","変わらない"],a:0,d:3,
+ f:t=>{const T=Math.min(t,3),y=T<.5?0:T<1.4?25*(T-.5)**2:20.25+45*(T-1.4),n=T>=.5&&T<1.4?12:10,Y0=205-y;return ln(105,0,105,215,"var(--rule)")+ln(235,0,235,215,"var(--rule)")+`<rect x="115" y="${Y0-105}" width="110" height="105" rx="6" fill="var(--soft)" stroke="${INK}" stroke-width="3"/>`+box(152,Y0-58,36,34,RED)+box(140,Y0-22,60,20,INK)+`<text x="170" y="${Y0-7}" text-anchor="middle" style="fill:#fff">${n} kg</text>`+tx(285,110,T<.5?"停止中":T<1.4?"動き出し":"一定の速さ",TEAL)},
+ s:"動き出しだけ増えて、同じ速さで上がる間はもとにもどります。体がぐっと重く感じる、あの瞬間です。"},
+{t:"ひもで回しているボール。急にひもが切れたら？",o:["そのまま回りつづける","まっすぐ飛んでいく","中心にもどってくる"],a:1,d:2.6,
+ f:t=>{const w=3.4,c=Math.PI*2/w*.75,R0=60,T=Math.min(t,2.6),q=w*Math.min(T,c),X=150+R0*Math.cos(q),Y1=110+R0*Math.sin(q),e=Math.max(0,T-c)*w*R0,x=X-Math.sin(q)*e,y=Y1+Math.cos(q)*e;return`<circle cx="150" cy="110" r="60" fill="none" stroke="var(--rule)" stroke-width="2" ${dash}/>`+dot(150,110,5,INK)+(e?ln(X,Y1,x,y,TEAL,2,dash):ln(150,110,x,y,INK,2))+dot(x,y,11,RED)+tx(330,205,"上から見た図",INK,"end")},
+ s:"切れた瞬間に向いていた方向へ、まっすぐ飛びます。ひもが、ずっと中心へ引っぱっていたから回れていたんです。"}];
+const M=[
+{n:"ジェットコースター",e:"坂と速さ",q:C,z:"高いところから出るほど、下で速い。"},
+{n:"落とす・投げる",e:"ボールの動き",q:D,z:"落ちるものは、どんどん速くなる。重さは関係ない。"},
+{n:"すべる・止まる",e:"箱、カート、車",q:S,z:"じゃまするものがなければ、動き続ける。"},
+{n:"ばね・ふりこ・坂",e:"ためる、もどる",q:N,z:"ためた分だけ、返ってくる。"},
+{n:"電車・エレベーター",e:"体で感じるあれこれ",q:B,z:"動いているものは、そのまま進もうとする。"}];
+const KEY="yosou-v1";let fin=[];try{fin=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const film=q=>{const id=++run,g=document.getElementById("mv");return new Promise(ok=>{let t0=0;const tick=n=>{if(id!==run)return;t0||=n;const t=Math.min(q.d,(n-t0)/1000);g.innerHTML=q.f(t);t<q.d?requestAnimationFrame(tick):ok()};requestAnimationFrame(tick)})};
+function menu(focus){run++;app.innerHTML=`<h2 tabindex="-1">気になるものを、1つどうぞ</h2><div class="menu">${M.map((m,i)=>`<button class="${fin.includes(i)?"ok":""}"><span>${m.n}<small>${m.e}</small></span><span>${fin.includes(i)?"見た":""}</span></button>`).join("")}</div><p style="margin-top:16px;font-size:15px">1つ2〜3分。答えは、どこにも送られません。</p>`;
+ app.querySelectorAll(".menu button").forEach((b,i)=>b.onclick=()=>ask(i,0));if(focus)head()}
+function ask(g,n){run++;const Q=M[g].q,q=Q[n],last=n===Q.length-1;
+ app.innerHTML=`<p class="num">${n+1} / ${Q.length}</p><h2 tabindex="-1">${q.t}</h2>${q.c?scene(q.c,q.m):`<svg viewBox="0 0 340 215" role="img" aria-label="${q.t}"><g id="mv">${q.f(0)}</g></svg><div style="height:16px"></div>`}<div class="pick">${q.o.map(o=>`<button>${o}</button>`).join("")}</div><div id="say" role="status"></div><div id="nx"></div>`;
+ q.c?.forEach((k,i)=>place(i,k,k.from,0));
+ const go=()=>q.c?ride(q.c):film(q),P=[...app.querySelectorAll(".pick button")];
+ P.forEach((b,i)=>b.onclick=async()=>{P.forEach(x=>x.disabled=true);b.classList.add("on");await go();
+  document.getElementById("say").innerHTML=`<p><b>${i===q.a?"予想どおり！":"実は、「"+q.o[q.a].replace(/^[ABC赤青]　/,"")+"」"}</b></p><p>${q.s}</p>`;
+  const X=document.getElementById("nx");X.innerHTML=`<button class="go">${!last?"つぎへ":g?"おわり":"自分で走らせる"}</button><button class="sub">もう一度見る</button>`;
+  X.firstChild.onclick=()=>!last?ask(g,n+1):g?end(g):free();
+  X.lastChild.onclick=()=>{app.querySelector("svg").scrollIntoView({block:"center"});go()}});
+ head()}
+function free(){run++;let H=30,done=false;const c=()=>one([[10,H],[40,H],[120,0],[210,52],[290,0],[330,0]],43);
+ app.innerHTML=`<h2 tabindex="-1">できるだけ低い出発で、山を越えてみて</h2><div id="sc"></div><label>出発の高さ<input type="range" min="20" max="95" step="5" value="${H}"></label><button class="go">走らせる</button><div id="say" role="status"></div><div id="nx"></div>`;
+ const sc=document.getElementById("sc"),r=app.querySelector("input"),g=app.querySelector(".go"),say=document.getElementById("say");
+ const draw=()=>{run++;sc.innerHTML=scene(c());place(0,c()[0],43,0)};draw();
+ r.oninput=()=>{H=+r.value;say.textContent="";draw()};
+ g.onclick=async()=>{g.disabled=r.disabled=true;say.textContent="";const ok=await ride(c());g.disabled=r.disabled=false;
+  say.innerHTML=`<p><b>${!ok?"もどってきた":H===55?"ぎりぎり成功！":"越えた！"}</b></p><p>${!ok?"もう少し高くしてみよう。":H===55?"これがいちばん低い出発です。山よりほんの少し高ければ足ります。":"もっと低くしても、いけるかも。"}</p>`;
+  if(ok&&!done){done=true;const N=document.getElementById("nx");N.innerHTML=`<button class="sub">おわりにする</button>`;N.firstChild.onclick=()=>end(0)}};
+ head()}
+function end(g){run++;if(!fin.includes(g)){fin.push(g);try{localStorage.setItem(KEY,JSON.stringify(fin))}catch(e){}}
+ app.innerHTML=`<h2 tabindex="-1">おつかれさま！</h2><p class="big">${M[g].z}</p><p>わかったのは、これだけ。これで十分です。</p><h2 style="margin-top:32px">やってみて、どうだった？</h2><div class="pick"><button>おもしろかった</button><button>ふつう</button><button>いまいち</button></div><div id="say" role="status"></div><button class="go">ほかのも見る</button>`;
+ const P=[...app.querySelectorAll(".pick button")];P.forEach(b=>b.onclick=()=>{P.forEach(x=>x.classList.toggle("on",x===b));document.getElementById("say").innerHTML="<p>教えてくれてありがとう。</p>"});
+ app.querySelector(".go").onclick=()=>menu(1);head()}
+menu();
+</script></body></html>
