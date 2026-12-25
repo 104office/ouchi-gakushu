@@ -10,10 +10,11 @@ svg text{font:700 14px "Zen Maru Gothic",sans-serif;fill:var(--ink)}
 .go{background:var(--blue);border-color:var(--blue);color:var(--on);width:100%;min-height:54px;margin-top:14px}
 #say{margin-top:16px}#say:not(:empty){background:var(--soft);border-radius:14px;padding:14px 16px}#say p{margin:0}#say b{font-size:20px;font-weight:900}
 label{display:block;font-weight:700}input{width:100%;height:40px;margin:0;accent-color:var(--blue)}
-.menu{display:grid;gap:10px}.menu button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;text-align:left;line-height:1.4}.menu small{display:block;font-size:14px;font-weight:500}.menu .ok{background:var(--soft)}.sub{width:100%;margin-top:10px}.num{font-size:14px;font-weight:700;margin:0}
+h3{font-size:18px;margin:26px 0 8px}.menu{display:grid;gap:10px}.menu button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:64px;text-align:left;line-height:1.4}.menu small{display:block;font-size:14px;font-weight:500}.menu .ok{background:var(--soft)}.sub{width:100%;margin-top:10px}.num{font-size:14px;font-weight:700;margin:0}
 </style></head><body>
 <header><h1>どっちだと思う？</h1><p>カンで選んで、動かしてみるだけ。</p></header>
 <main id="app"></main>
+<script src="yosou2.js?v=1"></script>
 <script>
 const app=document.getElementById("app"),RED="var(--red)",BLUE="var(--blue)";
 const hill=p=>x=>{if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const[a,h]=p[i-1],[b,k]=p[i];return h+(k-h)*(1-Math.cos(Math.PI*(x-a)/(b-a)))/2}return p.at(-1)[1]};
@@ -117,11 +118,12 @@ const M=[
 {n:"落とす・投げる",e:"ボールの動き",q:D,z:"落ちるものは、どんどん速くなる。重さは関係ない。"},
 {n:"すべる・止まる",e:"箱、カート、車",q:S,z:"じゃまするものがなければ、動き続ける。"},
 {n:"ばね・ふりこ・坂",e:"ためる、もどる",q:N,z:"ためた分だけ、返ってくる。"},
-{n:"電車・エレベーター",e:"体で感じるあれこれ",q:B,z:"動いているものは、そのまま進もうとする。"}];
+{n:"電車・エレベーター",e:"体で感じるあれこれ",q:B,z:"動いているものは、そのまま進もうとする。"},
+...MORE];
 const KEY="yosou-v1";let fin=[];try{fin=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const film=q=>{const id=++run,g=document.getElementById("mv");return new Promise(ok=>{let t0=0;const tick=n=>{if(id!==run)return;t0||=n;const t=Math.min(q.d,(n-t0)/1000);g.innerHTML=q.f(t);t<q.d?requestAnimationFrame(tick):ok()};requestAnimationFrame(tick)})};
-function menu(focus){run++;app.innerHTML=`<h2 tabindex="-1">気になるものを、1つどうぞ</h2><div class="menu">${M.map((m,i)=>`<button class="${fin.includes(i)?"ok":""}"><span>${m.n}<small>${m.e}</small></span><span>${fin.includes(i)?"見た":""}</span></button>`).join("")}</div><p style="margin-top:16px;font-size:15px">1つ2〜3分。答えは、どこにも送られません。</p>`;
- app.querySelectorAll(".menu button").forEach((b,i)=>b.onclick=()=>ask(i,0));if(focus)head()}
+function menu(focus){run++;app.innerHTML=`<h2 tabindex="-1">気になるものを、1つどうぞ</h2>${[...new Set(M.map(m=>m.sec||"動くもの"))].map(c=>`<h3>${c}</h3><div class="menu">${M.map((m,i)=>(m.sec||"動くもの")!==c?"":`<button data-g="${i}" class="${fin.includes(i)?"ok":""}"><span>${m.n}<small>${m.e}</small></span><span>${fin.includes(i)?"見た":""}</span></button>`).join("")}</div>`).join("")}<p style="margin-top:16px;font-size:15px">1つ2〜3分。答えは、どこにも送られません。</p>`;
+ app.querySelectorAll(".menu button").forEach(b=>b.onclick=()=>ask(+b.dataset.g,0));if(focus)head()}
 function ask(g,n){run++;const Q=M[g].q,q=Q[n],last=n===Q.length-1;
  app.innerHTML=`<p class="num">${n+1} / ${Q.length}</p><h2 tabindex="-1">${q.t}</h2>${q.c?scene(q.c,q.m):`<svg viewBox="0 0 340 215" role="img" aria-label="${q.t}"><g id="mv">${q.f(0)}</g></svg><div style="height:16px"></div>`}<div class="pick">${q.o.map(o=>`<button>${o}</button>`).join("")}</div><div id="say" role="status"></div><div id="nx"></div>`;
  q.c?.forEach((k,i)=>place(i,k,k.from,0));
